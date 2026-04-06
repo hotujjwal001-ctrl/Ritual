@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050508">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RITUAL">
+<title>RITUAL — Habit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Space+Mono:wght@400;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --glass:rgba(10,10,15,0.65);
+  --glass-b:rgba(255,255,255,0.06);
+  --accent:#e8c87a;
+  --accent2:#7ab8e8;
+  --text:#e8e4dc;
+  --muted:rgba(232,228,220,0.4);
+  --danger:#e87a7a;
+  --green:#7ae8a0;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Crimson Pro',serif;background:#050508;color:var(--text);min-height:100vh;overflow-x:hidden;position:relative}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#theme-lbl{position:fixed;top:16px;right:18px;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;z-index:200;transition:opacity 1s;pointer-events:none}
+
+/* PWA install prompt */
+#pwa-bar{display:none;position:fixed;bottom:0;left:0;right:0;z-index:500;background:rgba(10,10,15,.92);border-top:1px solid rgba(232,200,122,.2);padding:14px 20px;align-items:center;justify-content:space-between;backdrop-filter:blur(20px);gap:12px;flex-wrap:wrap}
+#pwa-bar p{font-family:'Crimson Pro',serif;font-size:14px;color:var(--text);flex:1}
+#pwa-bar .pwa-btns{display:flex;gap:8px}
+.pwa-btn{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;padding:9px 16px;border-radius:10px;border:none;cursor:pointer;transition:all .2s}
+.pwa-btn.install{background:var(--accent);color:#1a1408;font-weight:700}
+.pwa-btn.dismiss{background:rgba(255,255,255,.05);color:var(--muted);border:1px solid var(--glass-b)}
+
+/* APP */
+#app{position:relative;z-index:10;max-width:880px;margin:0 auto;padding:36px 18px 100px}
+
+/* HEADER */
+header{text-align:center;margin-bottom:40px}
+.logo{font-family:'Playfair Display',serif;font-size:clamp(40px,9vw,76px);font-weight:900;letter-spacing:.12em;background:linear-gradient(135deg,var(--accent),#fff8e7 50%,var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:block;line-height:1}
+.tagline{font-family:'Crimson Pro',serif;font-style:italic;font-size:14px;color:var(--muted);margin-top:5px;letter-spacing:.06em}
+.quote-strip{margin-top:14px;font-family:'Crimson Pro',serif;font-style:italic;font-size:13px;color:rgba(232,200,122,.5);min-height:18px;transition:opacity .8s}
+
+/* STATS BAR */
+.stats{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin-bottom:32px}
+.stat{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(20px);border-radius:16px;padding:12px 22px;text-align:center;position:relative;overflow:hidden;flex:1;min-width:100px}
+.stat::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.03),transparent);pointer-events:none}
+.stat-n{font-family:'Playfair Display',serif;font-size:34px;font-weight:700;color:var(--accent);display:block;line-height:1}
+.stat-n.fire{color:#ff6b35;text-shadow:0 0 28px rgba(255,107,53,.55)}
+.stat-lbl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;margin-top:3px;display:block}
+
+/* TABS */
+.tabs{display:flex;gap:3px;background:var(--glass);border:1px solid var(--glass-b);border-radius:14px;padding:4px;backdrop-filter:blur(20px);margin-bottom:26px;width:fit-content;margin-inline:auto;flex-wrap:wrap;justify-content:center}
+.tab{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;padding:9px 18px;border-radius:10px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .25s;white-space:nowrap}
+.tab.active{background:rgba(232,200,122,.12);color:var(--accent);border:1px solid rgba(232,200,122,.25)}
+.tab:hover:not(.active){color:var(--text)}
+
+/* PANELS */
+.panel{display:none;animation:fadeUp .35s ease}
+.panel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* GLASS CARD */
+.card{background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(24px);border-radius:20px;padding:24px;margin-bottom:18px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent)}
+
+/* SECTION TITLE */
+.sec{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.25em;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec::after{content:'';flex:1;height:1px;background:var(--glass-b)}
+
+/* ADD FORM */
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inp{flex:1;min-width:150px;background:rgba(255,255,255,.04);border:1px solid var(--glass-b);border-radius:12px;padding:11px 15px;color:var(--text);font-family:'Crimson Pro',serif;font-size:16px;outline:none;transition:border-color .2s}
+.inp::placeholder{color:var(--muted)}
+.inp:focus{border-color:rgba(232,200,122,.3)}
+.emoji-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.eb{width:36px;height:36px;border-radius:9px;border:1px solid var(--glass-b);background:rgba(255,255,255,.03);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.eb:hover,.eb.sel{background:rgba(232,200,122,.15);border-color:rgba(232,200,122,.4);transform:scale(1.1)}
+.clr-row{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+.cd{width:24px;height:24px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.cd.sel{border-color:#fff;transform:scale(1.2)}
+.btn{background:linear-gradient(135deg,var(--accent),#c8a850);color:#1a1408;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;padding:12px 22px;border:none;border-radius:12px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,200,122,.3)}
+.btn:active{transform:translateY(0)}
+.btn-sm{padding:8px 14px;font-size:9px;border-radius:9px}
+
+/* HABITS LIST */
+.hi{display:flex;align-items:center;gap:14px;padding:16px 20px;background:rgba(255,255,255,.02);border:1px solid var(--glass-b);border-radius:16px;margin-bottom:9px;position:relative;overflow:hidden;transition:all .3s}
+.hi::after{content:'';position:absolute;left:-100%;top:0;bottom:0;width:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);transition:left .5s}
+.hi:hover::after{left:100%}
+.hi.done{border-color:rgba(122,232,160,.2);background:rgba(122,232,160,.05)}
+.hi.decayed{border-color:rgba(100,100,120,.2);background:rgba(80,80,100,.05);filter:saturate(.3)}
+.hi-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0}
+.hi-info{flex:1;min-width:0}
+.hi-name{font-family:'Playfair Display',serif;font-size:17px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-meta{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.mini-bar{height:2px;background:rgba(255,255,255,.06);border-radius:2px;margin-top:5px;overflow:hidden}
+.mini-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.ring{width:34px;height:34px;border-radius:50%;border:2px solid var(--glass-b);display:flex;align-items:center;justify-content:center;transition:all .35s cubic-bezier(.34,1.56,.64,1);flex-shrink:0;font-size:15px;cursor:pointer}
+.ring.checked{border-color:var(--green);background:rgba(122,232,160,.15);transform:scale(1.15);box-shadow:0 0 18px rgba(122,232,160,.3)}
+.del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:5px;border-radius:7px;transition:all .2s;opacity:0}
+.hi:hover .del{opacity:1}
+.del:hover{color:var(--danger);background:rgba(232,122,122,.1)}
+
+/* EMPTY */
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty .ei{font-size:38px;margin-bottom:10px}
+.empty .et{font-family:'Crimson Pro',serif;font-style:italic;font-size:16px}
+
+/* CALENDAR */
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.cal-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:400}
+.cal-nav{background:rgba(255,255,255,.04);border:1px solid var(--glass-b);border-radius:9px;color:var(--text);width:34px;height:34px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.cal-nav:hover{background:rgba(232,200,122,.1);color:var(--accent)}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cdh{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.14em;color:var(--muted);text-align:center;padding:5px 0;text-transform:uppercase}
+.cday{aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;position:relative;transition:all .2s;border:1px solid transparent}
+.cday:hover{border-color:var(--glass-b);background:rgba(255,255,255,.03)}
+.cday.today{border-color:rgba(232,200,122,.4);color:var(--accent)}
+.cday.has{background:rgba(122,232,160,.1)}
+.cday.full{background:rgba(122,232,160,.22)}
+.cday.es{opacity:0;pointer-events:none}
+.cdot{width:4px;height:4px;border-radius:50%;background:var(--green);margin-top:2px;opacity:.7}
+.sel-f{background:rgba(255,255,255,.04);border:1px solid var(--glass-b);border-radius:11px;padding:9px 14px;color:var(--text);font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.1em;outline:none;cursor:pointer}
+.sel-f option{background:#0f0f14}
+
+/* GRAPH */
+.g-wrap{position:relative;height:170px;margin-top:14px}
+.g-bars{display:flex;align-items:flex-end;gap:7px;height:100%;padding:0 3px}
+.gc{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.gbw{width:100%;display:flex;align-items:flex-end;justify-content:center;flex:1}
+.gb{width:68%;border-radius:6px 6px 2px 2px;transition:height .8s cubic-bezier(.34,1.56,.64,1);min-height:3px;position:relative;overflow:hidden}
+.gb::after{content:'';position:absolute;top:0;left:0;right:0;height:40%;background:rgba(255,255,255,.15);border-radius:6px 6px 0 0}
+.gl{font-family:'Space Mono',monospace;font-size:7px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.gv{font-family:'Space Mono',monospace;font-size:8px;color:var(--text);margin-bottom:3px}
+
+/* CONSTELLATION */
+#const-canvas{width:100%;height:200px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--glass-b);display:block}
+
+/* GHOST GRAPH */
+.ghost-note{font-family:'Crimson Pro',serif;font-style:italic;font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+
+/* POMODORO */
+.pomo-room{text-align:center;padding:20px 0}
+.pomo-arc-wrap{position:relative;width:220px;height:220px;margin:0 auto 24px}
+#pomo-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.arc-bg{fill:none;stroke:rgba(255,255,255,.06);stroke-width:8}
+.arc-fg{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .5s linear,stroke .5s}
+.pomo-time{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.pomo-t{font-family:'Playfair Display',serif;font-size:48px;font-weight:700;display:block;line-height:1}
+.pomo-phase{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-top:4px;display:block}
+.pomo-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.pomo-stats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.pomo-stat{background:rgba(255,255,255,.04);border:1px solid var(--glass-b);border-radius:12px;padding:10px 20px;text-align:center}
+.pomo-sn{font-family:'Playfair Display',serif;font-size:26px;color:var(--accent)}
+.pomo-sl{font-family:'Space Mono',monospace;font-size:8px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;display:block;margin-top:2px}
+.pomo-msg{font-family:'Crimson Pro',serif;font-style:italic;font-size:15px;color:rgba(232,200,122,.6);min-height:22px;margin-bottom:16px}
+.pomo-link{font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-top:16px}
+.pomo-link select{background:rgba(255,255,255,.04);border:1px solid var(--glass-b);border-radius:9px;padding:7px 12px;color:var(--text);font-family:'Space Mono',monospace;font-size:9px;outline:none;margin-left:8px}
+
+/* TOAST */
+#toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(100px);background:rgba(10,10,15,.92);border:1px solid rgba(232,200,122,.3);backdrop-filter:blur(30px);border-radius:50px;padding:13px 26px;font-family:'Playfair Display',serif;font-size:14px;color:var(--accent);z-index:1000;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .5s;opacity:0;white-space:nowrap;pointer-events:none}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* RIPPLE */
+.ripple{position:fixed;border-radius:50%;pointer-events:none;animation:ripOut .6s ease-out forwards;z-index:999}
+@keyframes ripOut{from{opacity:.5;transform:scale(0)}to{opacity:0;transform:scale(4)}}
+
+/* SUNDAY REPORT */
+#report-overlay{display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:20px}
+#report-overlay.show{display:flex;animation:fadeUp .5s ease}
+.report-card{background:rgba(10,10,16,.95);border:1px solid rgba(232,200,122,.2);border-radius:24px;padding:40px;max-width:440px;width:100%;text-align:center;position:relative}
+.report-title{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;color:var(--accent);margin-bottom:6px}
+.report-sub{font-family:'Crimson Pro',serif;font-style:italic;font-size:15px;color:var(--muted);margin-bottom:28px}
+.report-stat{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.15em;color:var(--text);margin:8px 0;text-transform:uppercase}
+.report-stat span{color:var(--accent)}
+.report-close{margin-top:28px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(232,200,122,.2);border-radius:2px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="theme-lbl"></div>
+
+<div id="pwa-bar">
+  <p>📱 Add RITUAL to your home screen for the full experience.</p>
+  <div class="pwa-btns">
+    <button class="pwa-btn install" id="pwa-install">Add to Home</button>
+    <button class="pwa-btn dismiss" id="pwa-dismiss">Later</button>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <span class="logo">RITUAL</span>
+    <p class="tagline">build what endures</p>
+    <p class="quote-strip" id="quote"></p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><span class="stat-n fire" id="s-streak">0</span><span class="stat-lbl">Best Streak</span></div>
+    <div class="stat"><span class="stat-n" id="s-today">0</span><span class="stat-lbl">Today Done</span></div>
+    <div class="stat"><span class="stat-n" id="s-habits">0</span><span class="stat-lbl">Habits</span></div>
+    <div class="stat"><span class="stat-n" id="s-total">0</span><span class="stat-lbl">All Time</span></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="tab('today')">Today</button>
+    <button class="tab" onclick="tab('calendar')">Calendar</button>
+    <button class="tab" onclick="tab('graph')">Graph</button>
+    <button class="tab" onclick="tab('constellation')">Sky</button>
+    <button class="tab" onclick="tab('pomodoro')">Focus</button>
+    <button class="tab" onclick="tab('add')">+ Add</button>
+  </div>
+
+  <!-- TODAY -->
+  <div class="panel active" id="panel-today">
+    <div id="habit-list"></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="panel" id="panel-calendar">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+        <span class="sec" style="margin:0;flex:1">Habit Filter</span>
+        <select class="sel-f" id="cal-sel" onchange="renderCal()">
+          <option value="all">All Habits</option>
+        </select>
+      </div>
+      <div class="cal-hdr">
+        <span class="cal-title" id="cal-title"></span>
+        <div style="display:flex;gap:7px">
+          <button class="cal-nav" onclick="chMonth(-1)">‹</button>
+          <button class="cal-nav" onclick="chMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="cgrid" id="cal-grid"></div>
+    </div>
+  </div>
+
+  <!-- GRAPH -->
+  <div class="panel" id="panel-graph">
+    <div class="card">
+      <div class="sec">7-Day Completions <span style="font-size:9px;margin-left:auto;color:var(--muted);font-style:italic">ghost = last week</span></div>
+      <div class="g-wrap"><div class="g-bars" id="g-bars"></div></div>
+      <p class="ghost-note" id="ghost-note"></p>
+    </div>
+    <div class="card">
+      <div class="sec">Per-Habit Completion Rate</div>
+      <div id="habit-rates"></div>
+    </div>
+  </div>
+
+  <!-- CONSTELLATION -->
+  <div class="panel" id="panel-constellation">
+    <div class="card">
+      <div class="sec">Your Constellation — every 7-day streak lights a star</div>
+      <canvas id="const-canvas"></canvas>
+      <p class="ghost-note" style="margin-top:10px" id="const-note"></p>
+    </div>
+  </div>
+
+  <!-- POMODORO -->
+  <div class="panel" id="panel-pomodoro">
+    <div class="card">
+      <div class="sec">Focus Room</div>
+      <div class="pomo-room">
+        <div class="pomo-arc-wrap">
+          <svg id="pomo-svg" viewBox="0 0 220 220">
+            <circle class="arc-bg" cx="110" cy="110" r="96"/>
+            <circle class="arc-fg" id="pomo-arc" cx="110" cy="110" r="96"/>
+          </svg>
+          <div class="pomo-time">
+            <span class="pomo-t" id="pomo-display">25:00</span>
+            <span class="pomo-phase" id="pomo-phase">Focus Block</span>
+          </div>
+        </div>
+        <p class="pomo-msg" id="pomo-msg">Begin your ritual. 25 minutes of pure focus.</p>
+        <div class="pomo-btns">
+          <button class="btn" id="pomo-start" onclick="pomoAction()">Start</button>
+          <button class="btn btn-sm" onclick="pomoReset()" style="background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--glass-b)">Reset</button>
+        </div>
+        <div class="pomo-stats">
+          <div class="pomo-stat"><div class="pomo-sn" id="pomo-today-blocks">0</div><span class="pomo-sl">Today's Blocks</span></div>
+          <div class="pomo-stat"><div class="pomo-sn" id="pomo-total-blocks">0</div><span class="pomo-sl">All Time</span></div>
+        </div>
+        <div class="pomo-link">
+          Link to habit:
+          <select id="pomo-habit-link" onchange="savePomo()">
+            <option value="">None</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD -->
+  <div class="panel" id="panel-add">
+    <div class="card">
+      <div class="sec">New Habit</div>
+      <div class="row">
+        <input class="inp" id="h-name" placeholder="Name your ritual..." maxlength="40" onkeydown="if(event.key==='Enter')addHabit()">
+        <button class="btn" onclick="addHabit()">Create</button>
+      </div>
+      <div style="margin-top:14px">
+        <div class="sec" style="font-size:7px;margin-bottom:9px">Icon</div>
+        <div class="emoji-row" id="emoji-row"></div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="sec" style="font-size:7px;margin-bottom:9px">Color</div>
+        <div class="clr-row" id="clr-row"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- SUNDAY REPORT -->
+<div id="report-overlay">
+  <div class="report-card">
+    <div class="report-title">Weekly Ritual</div>
+    <div class="report-sub" id="rep-date"></div>
+    <div id="rep-body"></div>
+    <button class="btn report-close" onclick="closeReport()">Continue</button>
+  </div>
+</div>
+
+<script>
+// ── QUOTES ──────────────────────────────────────────
+const QUOTES=[
+  "Discipline is the bridge between goals and accomplishment.",
+  "We are what we repeatedly do.",
+  "The secret of getting ahead is getting started.",
+  "Small acts, when multiplied, can transform the world.",
+  "Do the difficult things while they are easy.",
+  "Success is the sum of small efforts, repeated day in and day out.",
+  "You don't rise to the level of your goals, you fall to the level of your systems.",
+  "Win the morning, win the day.",
+  "The impediment to action advances action. What stands in the way becomes the way.",
+  "Lose an hour in the morning, and you will be all day hunting for it."
+];
+
+// ── STATE ────────────────────────────────────────────
+const KEY='ritual_v4';
+let S={habits:[],completions:{},calMonth:new Date().getMonth(),calYear:new Date().getFullYear(),pomo:{todayBlocks:0,totalBlocks:0,lastDate:'',linkedHabit:''},reportSeen:''};
+let selEmoji='🌿',selColor='#e8c87a';
+const EMOJIS=['🌿','🔥','💧','⚡','🌙','📚','🏃','🧘','✍️','🎯','🌅','💪','🍃','🎨','🧠','🌊','⭐','🦅','🌺','🍵'];
+const COLORS=['#e8c87a','#7ae8a0','#7ab8e8','#e87a9e','#e8a07a','#b07ae8','#7ae8e8','#e8e87a','#ff6b35','#c8d8f0'];
+
+function load(){try{const d=localStorage.getItem(KEY);if(d)S={...S,...JSON.parse(d)}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function todayKey(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function dateKey(y,m,d){return `${y}-${pad(m+1)}-${pad(d)}`}
+function pad(n){return String(n).padStart(2,'0')}
+function uid(){return Math.random().toString(36).slice(2,9)}
+
+// ── STREAK ──────────────────────────────────────────
+function getStreak(id){
+  let s=0,d=new Date();
+  while(true){
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    if(S.completions[k]&&S.completions[k][id]){s++;d.setDate(d.getDate()-1)}else break;
+  }
+  return s;
+}
+function bestStreak(){return S.habits.length?Math.max(...S.habits.map(h=>getStreak(h.id)),0):0}
+function todayDone(){const k=todayKey();if(!S.completions[k])return 0;return Object.values(S.completions[k]).filter(Boolean).length}
+function totalAll(){let t=0;Object.values(S.completions).forEach(d=>Object.values(d).forEach(v=>{if(v)t++}));return t}
+
+// ── STATS ────────────────────────────────────────────
+function renderStats(){
+  document.getElementById('s-streak').textContent=bestStreak();
+  document.getElementById('s-today').textContent=todayDone();
+  document.getElementById('s-habits').textContent=S.habits.length;
+  document.getElementById('s-total').textContent=totalAll();
+}
+
+// ── TODAY ────────────────────────────────────────────
+function renderToday(){
+  const el=document.getElementById('habit-list');
+  if(!S.habits.length){el.innerHTML=`<div class="empty"><div class="ei">🌙</div><div class="et">No habits yet. Begin your ritual.</div></div>`;return}
+  const k=todayKey(),dc=S.completions[k]||{};
+  el.innerHTML=S.habits.map(h=>{
+    const done=!!dc[h.id],streak=getStreak(h.id);
+    const missedDays=getMissedDays(h.id);
+    const decayed=missedDays>=3&&!done;
+    const pct=Math.min(streak/30*100,100);
+    return `<div class="hi${done?' done':''}${decayed?' decayed':''}" id="hi-${h.id}">
+      <div class="hi-icon" style="background:${h.color}22;border:1px solid ${h.color}33">${h.emoji}</div>
+      <div class="hi-info">
+        <div class="hi-name" style="${done?'text-decoration:line-through;opacity:.5':''}">${h.name}</div>
+        <div class="hi-meta">${decayed?'⚠ fading — revive it':streak?`🔥 ${streak} day streak`:'start today'}</div>
+        <div class="mini-bar"><div class="mini-fill" style="width:${pct}%;background:${h.color}"></div></div>
+      </div>
+      <div class="ring${done?' checked':''}" onclick="toggle('${h.id}',event)">${done?'✓':''}</div>
+      <button class="del" onclick="delHabit('${h.id}',event)">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function getMissedDays(id){
+  let m=0;const d=new Date();d.setDate(d.getDate()-1);
+  for(let i=0;i<7;i++){
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    if(!S.completions[k]||!S.completions[k][id])m++;
+    else break;
+    d.setDate(d.getDate()-1);
+  }
+  return m;
+}
+
+function toggle(id,e){
+  e.stopPropagation();
+  const k=todayKey();
+  if(!S.completions[k])S.completions[k]={};
+  const was=!!S.completions[k][id];
+  S.completions[k][id]=!was;
+  save();
+  // ripple
+  const r=e.currentTarget,rect=r.getBoundingClientRect();
+  const rip=document.createElement('div');
+  rip.className='ripple';
+  const sz=56;
+  rip.style.cssText=`width:${sz}px;height:${sz}px;left:${rect.left+rect.width/2-sz/2}px;top:${rect.top+rect.height/2-sz/2}px;background:${S.habits.find(h=>h.id===id)?.color||'#7ae8a0'}40`;
+  document.body.appendChild(rip);setTimeout(()=>rip.remove(),700);
+  // milestones
+  if(!was){
+    const streak=getStreak(id);
+    if([7,14,30,60,100].includes(streak))toast(`🔥 ${streak}-Day Streak Unlocked!`);
+    // check if all done
+    const k2=todayKey();const dc=S.completions[k2]||{};
+    const allDone=S.habits.every(h=>dc[h.id]);
+    if(allDone&&S.habits.length>0)setTimeout(()=>toast('✦ All rituals complete. Excellent.'),400);
+  }
+  renderToday();renderStats();renderGraph();renderConst();
+  // pomo link
+  checkPomoLink(id);
+}
+
+function checkPomoLink(id){
+  if(S.pomo.linkedHabit===id){const k=todayKey();if(S.completions[k]&&S.completions[k][id])toast('🍅 Habit linked to Focus — auto-checked!')}
+}
+
+function delHabit(id,e){
+  e.stopPropagation();
+  if(!confirm('Remove this habit?'))return;
+  S.habits=S.habits.filter(h=>h.id!==id);save();renderAll();
+}
+
+function addHabit(){
+  const inp=document.getElementById('h-name'),name=inp.value.trim();
+  if(!name){inp.focus();return}
+  S.habits.push({id:uid(),name,emoji:selEmoji,color:selColor});
+  inp.value='';save();renderAll();tab('today');toast(`✦ "${name}" added to your ritual`);
+}
+
+// ── CALENDAR ────────────────────────────────────────
+function renderCal(){
+  const y=S.calYear,m=S.calMonth;
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-title').textContent=`${MONTHS[m]} ${y}`;
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const today=new Date(),selH=document.getElementById('cal-sel').value;
+  let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cdh">${d}</div>`).join('');
+  for(let i=0;i<first;i++)html+=`<div class="cday es"></div>`;
+  for(let d=1;d<=days;d++){
+    const k=dateKey(y,m,d),dd=S.completions[k]||{};
+    let done=0,total=selH==='all'?S.habits.length:1;
+    if(selH==='all')done=Object.values(dd).filter(Boolean).length;
+    else done=dd[selH]?1:0;
+    const isT=d===today.getDate()&&m===today.getMonth()&&y===today.getFullYear();
+    const full=total>0&&done>=total,has=done>0;
+    html+=`<div class="cday${isT?' today':''}${full?' full':has?' has':''}"><span>${d}</span>${has?'<div class="cdot"></div>':''}</div>`;
+  }
+  document.getElementById('cal-grid').innerHTML=html;
+  updateCalSel();
+}
+
+function updateCalSel(){
+  const sel=document.getElementById('cal-sel'),cur=sel.value;
+  sel.innerHTML=`<option value="all">All Habits</option>`+S.habits.map(h=>`<option value="${h.id}">${h.emoji} ${h.name}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
+
+function chMonth(d){
+  S.calMonth+=d;
+  if(S.calMonth>11){S.calMonth=0;S.calYear++}
+  if(S.calMonth<0){S.calMonth=11;S.calYear--}
+  renderCal();
+}
+
+// ── GRAPH ────────────────────────────────────────────
+function renderGraph(){
+  const today=new Date(),labels=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const thisW=[],lastW=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const dd=S.completions[k]||{};
+    thisW.push({label:labels[d.getDay()],count:Object.values(dd).filter(Boolean).length,isT:i===0});
+    const d2=new Date(d);d2.setDate(d.getDate()-7);
+    const k2=`${d2.getFullYear()}-${pad(d2.getMonth()+1)}-${pad(d2.getDate())}`;
+    const dd2=S.completions[k2]||{};
+    lastW.push(Object.values(dd2).filter(Boolean).length);
+  }
+  const max=Math.max(...thisW.map(d=>d.count),...lastW,1);
+  document.getElementById('g-bars').innerHTML=thisW.map((d,i)=>{
+    const pct=(d.count/max)*100,gpct=(lastW[i]/max)*100;
+    const col=d.isT?'#e8c87a':'#7ae8a0',gcol='rgba(255,255,255,0.12)';
+    return `<div class="gc">
+      <div class="gv">${d.count||''}</div>
+      <div class="gbw" style="position:relative">
+        <div class="gb" style="height:${gpct}%;background:${gcol};position:absolute;bottom:0;width:68%;border-radius:6px 6px 2px 2px;z-index:0"></div>
+        <div class="gb" style="height:${pct}%;background:linear-gradient(180deg,${col},${col}88);box-shadow:0 0 10px ${col}30;position:relative;z-index:1"></div>
+      </div>
+      <div class="gl">${d.label}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('ghost-note').textContent=lastW.some(v=>v>0)?'Faded bars = last week\'s performance':'';
+
+  const rateEl=document.getElementById('habit-rates');
+  if(!S.habits.length){rateEl.innerHTML=`<div class="empty" style="padding:16px"><div class="et">No habits yet</div></div>`;return}
+  const totalDays=Math.max(Object.keys(S.completions).length,1);
+  rateEl.innerHTML=S.habits.map(h=>{
+    let done=0;Object.values(S.completions).forEach(d=>{if(d[h.id])done++});
+    const pct=Math.round(done/totalDays*100);
+    return `<div style="margin-bottom:13px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span style="font-family:'Crimson Pro',serif;font-size:14px">${h.emoji} ${h.name}</span>
+        <span style="font-family:'Space Mono',monospace;font-size:9px;color:${h.color}">${pct}%</span>
+      </div>
+      <div class="mini-bar" style="height:4px"><div class="mini-fill" style="width:${pct}%;background:${h.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ── CONSTELLATION ─────────────────────────────────────
+function renderConst(){
+  const cv=document.getElementById('const-canvas');
+  const ctx=cv.getContext('2d');
+  cv.width=cv.offsetWidth*2;cv.height=cv.offsetHeight*2;
+  ctx.scale(2,2);
+  const W=cv.offsetWidth/2,H=cv.offsetHeight/2;
+  ctx.clearRect(0,0,W,H);
+
+  const stars=[];
+  S.habits.forEach((h,hi)=>{
+    const streak=getStreak(h.id);
+    const starsForH=Math.floor(streak/7);
+    for(let s=0;s<starsForH;s++){
+      const angle=(hi/S.habits.length)*Math.PI*2+(s*0.7);
+      const r=40+s*18+hi*12;
+      const x=W/2+Math.cos(angle)*r,y=H/2+Math.sin(angle)*r;
+      stars.push({x,y,color:h.color,size:2+Math.random()*2,streak,name:h.emoji});
+    }
+  });
+
+  // draw lines between close stars
+  ctx.lineWidth=0.4;
+  for(let i=0;i<stars.length;i++)for(let j=i+1;j<stars.length;j++){
+    const dx=stars[i].x-stars[j].x,dy=stars[i].y-stars[j].y,dist=Math.sqrt(dx*dx+dy*dy);
+    if(dist<60){ctx.beginPath();ctx.moveTo(stars[i].x,stars[i].y);ctx.lineTo(stars[j].x,stars[j].y);ctx.strokeStyle=`rgba(232,200,122,${0.15*(1-dist/60)})`;ctx.stroke()}
+  }
+
+  // draw stars
+  stars.forEach(s=>{
+    ctx.beginPath();ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+    ctx.fillStyle=s.color;ctx.shadowBlur=12;ctx.shadowColor=s.color;ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle=`${s.color}`;ctx.font=`10px serif`;ctx.fillText(s.name,s.x+s.size+2,s.y+4);
+  });
+
+  // bg stars
+  for(let i=0;i<80;i++){
+    const x=Math.random()*W,y=Math.random()*H;
+    ctx.beginPath();ctx.arc(x,y,.6,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,0.2)';ctx.fill();
+  }
+
+  const total=stars.length;
+  document.getElementById('const-note').textContent=total?`${total} star${total>1?'s':''} earned — each 7-day streak lights one`:'Complete 7-day streaks to light your constellation';
+}
+
+// ── POMODORO ─────────────────────────────────────────
+let pomoTimer=null,pomoSecsLeft=25*60,pomoPhase='focus',pomoRunning=false;
+const CIRC=2*Math.PI*96;
+
+function renderPomo(){
+  const mins=Math.floor(pomoSecsLeft/60),secs=pomoSecsLeft%60;
+  document.getElementById('pomo-display').textContent=`${pad(mins)}:${pad(secs)}`;
+  const total=pomoPhase==='focus'?25*60:5*60;
+  const pct=pomoSecsLeft/total;
+  const arc=document.getElementById('pomo-arc');
+  arc.style.strokeDasharray=CIRC;
+  arc.style.strokeDashoffset=CIRC*(1-pct);
+  arc.style.stroke=pomoPhase==='focus'?'#e8c87a':'#7ab8e8';
+  document.getElementById('pomo-phase').textContent=pomoPhase==='focus'?'Focus Block':'Rest';
+  document.getElementById('pomo-start').textContent=pomoRunning?'Pause':'Start';
+  // reset pomo blocks if new day
+  const today=todayKey();
+  if(S.pomo.lastDate!==today){S.pomo.todayBlocks=0;S.pomo.lastDate=today;save()}
+  document.getElementById('pomo-today-blocks').textContent=S.pomo.todayBlocks||0;
+  document.getElementById('pomo-total-blocks').textContent=S.pomo.totalBlocks||0;
+  updatePomoSel();
+}
+
+function updatePomoSel(){
+  const sel=document.getElementById('pomo-habit-link'),cur=S.pomo.linkedHabit;
+  sel.innerHTML=`<option value="">None</option>`+S.habits.map(h=>`<option value="${h.id}">${h.emoji} ${h.name}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
+
+function savePomo(){S.pomo.linkedHabit=document.getElementById('pomo-habit-link').value;save()}
+
+function pomoAction(){
+  if(pomoRunning){clearInterval(pomoTimer);pomoRunning=false;document.getElementById('pomo-start').textContent='Resume';return}
+  pomoRunning=true;
+  pomoTimer=setInterval(()=>{
+    pomoSecsLeft--;
+    if(pomoSecsLeft<=0){
+      clearInterval(pomoTimer);pomoRunning=false;
+      if(pomoPhase==='focus'){
+        S.pomo.todayBlocks=(S.pomo.todayBlocks||0)+1;
+        S.pomo.totalBlocks=(S.pomo.totalBlocks||0)+1;
+        S.pomo.lastDate=todayKey();save();
+        document.getElementById('pomo-msg').textContent='🎉 Block complete! Rest earned.';
+        toast('🍅 25-min block done! Take your 5 min rest.');
+        pomoPhase='break';pomoSecsLeft=5*60;
+        // auto-check linked habit after 2 blocks
+        if(S.pomo.linkedHabit&&S.pomo.todayBlocks>=2){
+          const k=todayKey();if(!S.completions[k])S.completions[k]={};
+          S.completions[k][S.pomo.linkedHabit]=true;save();renderAll();
+          toast('✦ Linked habit auto-checked after 2 blocks!');
+        }
+      } else {
+        document.getElementById('pomo-msg').textContent='Ready for another block?';
+        pomoPhase='focus';pomoSecsLeft=25*60;
+        toast('Rest over. Ready to focus again.');
+      }
+      renderPomo();return;
+    }
+    const mins=Math.floor(pomoSecsLeft/60),secs=pomoSecsLeft%60;
+    document.getElementById('pomo-display').textContent=`${pad(mins)}:${pad(secs)}`;
+    const total=pomoPhase==='focus'?25*60:5*60,pct=pomoSecsLeft/total;
+    const arc=document.getElementById('pomo-arc');
+    arc.style.strokeDashoffset=CIRC*(1-pct);
+    if(pomoSecsLeft===60)document.getElementById('pomo-msg').textContent='⚡ 1 minute left — stay locked in.';
+    if(pomoSecsLeft===300&&pomoPhase==='focus')document.getElementById('pomo-msg').textContent='💪 5 minutes left — finish strong.';
+  },1000);
+}
+
+function pomoReset(){clearInterval(pomoTimer);pomoRunning=false;pomoSecsLeft=25*60;pomoPhase='focus';document.getElementById('pomo-msg').textContent='Begin your ritual. 25 minutes of pure focus.';renderPomo()}
+
+// ── ADD PANEL ─────────────────────────────────────────
+function renderAdd(){
+  document.getElementById('emoji-row').innerHTML=EMOJIS.map(e=>`<button class="eb${e===selEmoji?' sel':''}" onclick="selE('${e}')">${e}</button>`).join('');
+  document.getElementById('clr-row').innerHTML=COLORS.map(c=>`<div class="cd${c===selColor?' sel':''}" style="background:${c}" onclick="selC('${c}')"></div>`).join('');
+}
+function selE(e){selEmoji=e;renderAdd()}
+function selC(c){selColor=c;renderAdd()}
+
+// ── TABS ─────────────────────────────────────────────
+function tab(name){
+  const names=['today','calendar','graph','constellation','pomodoro','add'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  if(name==='calendar')renderCal();
+  if(name==='graph')renderGraph();
+  if(name==='constellation')renderConst();
+  if(name==='pomodoro')renderPomo();
+  if(name==='add')renderAdd();
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ── SUNDAY REPORT ─────────────────────────────────────
+function checkReport(){
+  const d=new Date(),day=d.getDay(),key=todayKey();
+  if(day!==0||S.reportSeen===key)return;
+  // calc last 7 days
+  let total=0,possible=S.habits.length*7,best=0,bName='';
+  for(let i=1;i<=7;i++){const dd=new Date();dd.setDate(d.getDate()-i);const k=`${dd.getFullYear()}-${pad(dd.getMonth()+1)}-${pad(dd.getDate())}`;const dc=S.completions[k]||{};total+=Object.values(dc).filter(Boolean).length}
+  S.habits.forEach(h=>{const s=getStreak(h.id);if(s>best){best=s;bName=h.emoji+' '+h.name}});
+  if(possible===0)return;
+  document.getElementById('rep-date').textContent=`Week ending ${d.toLocaleDateString('en-US',{month:'long',day:'numeric'})}`;
+  document.getElementById('rep-body').innerHTML=`
+    <div class="report-stat">Completions this week: <span>${total} / ${possible}</span></div>
+    <div class="report-stat">Consistency rate: <span>${Math.round(total/possible*100)}%</span></div>
+    ${bName?`<div class="report-stat">Strongest habit: <span>${bName}</span></div>`:''}
+    <div class="report-stat">Best streak: <span>${best} days 🔥</span></div>
+    <p style="font-family:'Crimson Pro',serif;font-style:italic;font-size:14px;color:var(--muted);margin-top:18px">${total/possible>.8?'Exceptional week. The ritual holds.':total/possible>.5?'Solid effort. Keep building.':'Tomorrow is a new start. The system waits for you.'}</p>`;
+  document.getElementById('report-overlay').classList.add('show');
+  S.reportSeen=key;save();
+}
+function closeReport(){document.getElementById('report-overlay').classList.remove('show')}
+
+// ── RENDER ALL ────────────────────────────────────────
+function renderAll(){renderToday();renderStats();renderGraph();renderConst();updateCalSel();updatePomoSel()}
+
+// ── PWA ───────────────────────────────────────────────
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('pwa-bar').style.display='flex';
+});
+document.getElementById('pwa-install').onclick=async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted')toast('✦ RITUAL added to your home screen');
+  deferredPrompt=null;document.getElementById('pwa-bar').style.display='none';
+};
+document.getElementById('pwa-dismiss').onclick=()=>document.getElementById('pwa-bar').style.display='none';
+
+// ── BACKGROUND ENGINE ─────────────────────────────────
+const cv=document.getElementById('bg'),cx=cv.getContext('2d');
+let BW,BH;
+function resize(){BW=cv.width=window.innerWidth;BH=cv.height=window.innerHeight}
+window.addEventListener('resize',resize);resize();
+
+const THEMES=['fire','stars','moon','forest','rain'];
+const TNAMES={fire:'— ember night —',stars:'— starfield —',moon:'— moonlit —',forest:'— living forest —',rain:'— rain —'};
+
+// time-of-day theme
+function getTimeTheme(){
+  const h=new Date().getHours();
+  if(h>=5&&h<8)return 'forest';
+  if(h>=8&&h<17)return 'stars';
+  if(h>=17&&h<20)return 'fire';
+  if(h>=20&&h<22)return 'moon';
+  return 'stars';
+}
+
+let theme=getTimeTheme();
+let particles=[];
+let nextSwitch=Date.now()+40000+Math.random()*50000;
+
+function setTheme(t){
+  theme=t;
+  document.getElementById('theme-lbl').textContent=TNAMES[t];
+  particles=[];spawn();
+}
+
+function spawn(){
+  if(theme==='fire'){for(let i=0;i<130;i++)particles.push({x:Math.random()*BW,y:BH+Math.random()*80,vx:(Math.random()-.5)*.9,vy:-(1+Math.random()*2.8),life:Math.random(),ml:.5+Math.random()*.5,sz:1+Math.random()*4,hue:15+Math.random()*35,t:'e'})}
+  if(theme==='stars'){
+    for(let i=0;i<220;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH*.88,sz:.4+Math.random()*2,p:Math.random()*Math.PI*2,sp:.005+Math.random()*.02,t:'s'});
+    for(let i=0;i<5;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH*.3,vx:4+Math.random()*7,vy:1+Math.random()*2.5,life:0,t:'m'});
+  }
+  if(theme==='moon'){
+    for(let i=0;i<160;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH*.9,sz:.3+Math.random()*1.6,p:Math.random()*Math.PI*2,sp:.004+Math.random()*.01,t:'s'});
+    for(let i=0;i<50;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH*.6,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.2,sz:10+Math.random()*35,a:.02+Math.random()*.04,t:'c'});
+  }
+  if(theme==='forest'){for(let i=0;i<90;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH,vx:(Math.random()-.5)*.35,vy:-.2-Math.random()*.6,sz:1.5+Math.random()*4,a:0,ma:.25+Math.random()*.4,p:Math.random()*Math.PI*2,t:'f'})}
+  if(theme==='rain'){for(let i=0;i<320;i++)particles.push({x:Math.random()*BW,y:Math.random()*BH,vx:1.8,vy:10+Math.random()*14,len:7+Math.random()*20,a:.12+Math.random()*.3,t:'r'})}
+}
+
+function drawBg(){
+  const g=cx.createLinearGradient(0,0,0,BH);
+  if(theme==='fire'){g.addColorStop(0,'#0a0404');g.addColorStop(.6,'#190600');g.addColorStop(1,'#2a0b00')}
+  else if(theme==='stars'){g.addColorStop(0,'#020408');g.addColorStop(.5,'#050910');g.addColorStop(1,'#080c18')}
+  else if(theme==='moon'){g.addColorStop(0,'#03050e');g.addColorStop(.5,'#070c17');g.addColorStop(1,'#0c0f1e')}
+  else if(theme==='forest'){g.addColorStop(0,'#030f07');g.addColorStop(.5,'#061606');g.addColorStop(1,'#030e04')}
+  else{g.addColorStop(0,'#05070f');g.addColorStop(.5,'#090b17');g.addColorStop(1,'#07091110')}
+  cx.fillStyle=g;cx.fillRect(0,0,BW,BH);
+}
+
+function drawExtras(){
+  if(theme==='fire'){const g=cx.createRadialGradient(BW/2,BH,0,BW/2,BH,BW*.7);g.addColorStop(0,'rgba(255,80,0,.14)');g.addColorStop(1,'transparent');cx.fillStyle=g;cx.fillRect(0,0,BW,BH)}
+  if(theme==='forest'){const g=cx.createLinearGradient(0,BH*.5,0,BH);g.addColorStop(0,'rgba(25,110,35,.07)');g.addColorStop(1,'rgba(8,70,18,.16)');cx.fillStyle=g;cx.fillRect(0,BH*.5,BW,BH*.5)}
+  if(theme==='moon'){
+    const mx=BW*.76,my=BH*.14;
+    const mg=cx.createRadialGradient(mx,my,0,mx,my,78);mg.addColorStop(0,'rgba(230,225,208,.88)');mg.addColorStop(.4,'rgba(200,195,176,.45)');mg.addColorStop(1,'rgba(180,175,158,0)');
+    cx.fillStyle=mg;cx.fillRect(0,0,BW,BH);
+    cx.beginPath();cx.arc(mx,my,30,0,Math.PI*2);cx.fillStyle='rgba(238,233,216,.83)';cx.fill();
+  }
+}
+
+function tick(){
+  const now=Date.now();
+  particles.forEach(p=>{
+    if(p.t==='e'){p.x+=p.vx+Math.sin(now*.002+p.life*10)*.4;p.y+=p.vy;p.life-=.004;if(p.life<=0){p.x=Math.random()*BW;p.y=BH+10;p.vx=(Math.random()-.5)*.9;p.vy=-(1+Math.random()*2.8);p.life=p.ml;p.hue=15+Math.random()*35}}
+    if(p.t==='s'){p.p+=p.sp}
+    if(p.t==='m'){p.x+=p.vx;p.y+=p.vy;p.life+=.012;if(p.x>BW+100||p.life>1){p.x=-50;p.y=Math.random()*BH*.35;p.life=0}}
+    if(p.t==='c'){p.x+=p.vx;p.y+=p.vy;if(p.x>BW+p.sz)p.x=-p.sz;if(p.y<0||p.y>BH*.68)p.vy*=-1}
+    if(p.t==='f'){p.x+=p.vx+Math.sin(now*.001+p.p)*.4;p.y+=p.vy+Math.cos(now*.0015+p.p)*.3;p.a=p.ma*(.5+.5*Math.sin(now*.002+p.p));if(p.y<-10){p.y=BH+10;p.x=Math.random()*BW}}
+    if(p.t==='r'){p.x+=p.vx;p.y+=p.vy;if(p.y>BH+20){p.y=-20;p.x=Math.random()*BW}if(p.x>BW+20)p.x=-20}
+  });
+}
+
+function draw(){
+  particles.forEach(p=>{
+    if(p.t==='e'){const a=Math.max(0,p.life/p.ml);cx.globalAlpha=a;cx.fillStyle=`hsl(${p.hue},100%,${50+30*a}%)`;cx.shadowBlur=8;cx.shadowColor=`hsl(${p.hue},100%,60%)`;cx.beginPath();cx.arc(p.x,p.y,p.sz*a,0,Math.PI*2);cx.fill()}
+    if(p.t==='s'){const a=.35+.65*Math.sin(p.p);cx.globalAlpha=a;cx.fillStyle='#e8e4dc';cx.beginPath();cx.arc(p.x,p.y,p.sz,0,Math.PI*2);cx.fill()}
+    if(p.t==='m'){cx.globalAlpha=(1-p.life)*.65;cx.strokeStyle='#c8d8f0';cx.lineWidth=1.5;cx.shadowBlur=6;cx.shadowColor='#7ab8e8';cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x-p.vx*12,p.y-p.vy*12);cx.stroke()}
+    if(p.t==='c'){cx.globalAlpha=p.a;const g=cx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.sz);g.addColorStop(0,'rgba(120,140,200,.3)');g.addColorStop(1,'transparent');cx.fillStyle=g;cx.beginPath();cx.arc(p.x,p.y,p.sz,0,Math.PI*2);cx.fill()}
+    if(p.t==='f'){cx.globalAlpha=p.a;cx.fillStyle='#7ae8a0';cx.shadowBlur=12;cx.shadowColor='#7ae8a0';cx.beginPath();cx.arc(p.x,p.y,2,0,Math.PI*2);cx.fill()}
+    if(p.t==='r'){cx.globalAlpha=p.a;cx.strokeStyle='#7ab8e8';cx.lineWidth=.8;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(p.x+p.vx*.4,p.y+p.len);cx.stroke()}
+    cx.globalAlpha=1;cx.shadowBlur=0;
+  });
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  cx.clearRect(0,0,BW,BH);
+  drawBg();drawExtras();tick();draw();
+  if(Date.now()>nextSwitch){
+    const others=THEMES.filter(t=>t!==theme);
+    setTheme(others[Math.floor(Math.random()*others.length)]);
+    nextSwitch=Date.now()+38000+Math.random()*52000;
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────
+load();
+document.getElementById('quote').textContent=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+renderAll();renderAdd();renderPomo();
+setTheme(theme);
+loop();
+setTimeout(checkReport,1200);
+</script>
+</body>
+</html>
